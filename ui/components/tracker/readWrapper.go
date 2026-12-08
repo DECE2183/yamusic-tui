@@ -12,6 +12,8 @@ import (
 
 const (
 	_PROGRESS_UPDATE_PERIOD = 850 * time.Millisecond
+	// how many tracks in a row may fail to decode before playback stops
+	_MAX_DECODER_FAILS = 3
 )
 
 type readWrapper struct {
@@ -21,6 +23,7 @@ type readWrapper struct {
 	trackBuffered  bool
 	trackDone      bool
 	lastUpdateTime time.Time
+	decoderFails   int
 }
 
 func (w *readWrapper) NewReader(reader *stream.BufferedStream) {
@@ -32,8 +35,19 @@ func (w *readWrapper) NewReader(reader *stream.BufferedStream) {
 	w.decoder, err = mp3.NewDecoder(w.trackBuffer)
 	if err != nil {
 		log.Print(log.LVL_ERROR, "failed to create mp3 decoder: %s", err)
+		w.decoder = nil
+		w.decoderFails++
+		if w.decoderFails >= _MAX_DECODER_FAILS {
+			log.Print(log.LVL_ERROR, "%d tracks in a row failed to decode, stopping", w.decoderFails)
+			w.decoderFails = 0
+			go w.program.Send(STOP)
+		} else {
+			go w.program.Send(NEXT)
+		}
 		return
 	}
+
+	w.decoderFails = 0
 
 	w.lastUpdateTime = time.Now()
 }
@@ -49,7 +63,7 @@ func (w *readWrapper) Close() {
 }
 
 func (w *readWrapper) Read(dest []byte) (n int, err error) {
-	if w.trackBuffer == nil {
+	if w.trackBuffer == nil || w.decoder == nil {
 		err = io.EOF
 		return
 	}
@@ -88,6 +102,9 @@ func (w *readWrapper) Read(dest []byte) (n int, err error) {
 
 func (w *readWrapper) Seek(offset int64, whence int) (int64, error) {
 	w.lastUpdateTime = time.Now()
+	if w.decoder == nil {
+		return 0, io.EOF
+	}
 	return w.decoder.Seek(offset, whence)
 }
 
