@@ -147,7 +147,7 @@ func (m *Model) removeFromPlaylist(pl *playlist.Item, index int) tea.Cmd {
 	}
 
 	switch pl.Kind {
-	case playlist.NONE, playlist.MYWAVE, playlist.ALBUMS:
+	case playlist.NONE, playlist.MYWAVE, playlist.ALBUMS, playlist.PREMIERE:
 		return nil
 	case playlist.LIKES:
 		selectedTrack := pl.Tracks[index]

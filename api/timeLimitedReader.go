@@ -22,6 +22,8 @@ func NewTimeLimitedReader(r io.ReadCloser, ctx context.Context, ctxCancel contex
 		ctx:     ctx,
 		body:    r,
 	}
+	// Playback can wait for metadata before reading the audio body.
+	tr.timer.Stop()
 
 	go tr.deadline()
 	return tr

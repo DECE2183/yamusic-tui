@@ -1,6 +1,17 @@
 package config
 
-import "gopkg.in/yaml.v3"
+import (
+	"runtime"
+
+	"gopkg.in/yaml.v3"
+)
+
+func defaultPlaylistKey(macOSKey, otherKey string) *Key {
+	if runtime.GOOS == "darwin" {
+		return NewKey(macOSKey)
+	}
+	return NewKey(otherKey)
+}
 
 type CacheType uint
 
@@ -165,8 +176,8 @@ var defaultConfig = Config{
 		CursorDown:               NewKey("down"),
 		Reload:                   NewKey("ctrl+\\"),
 		ShowAllKeys:              NewKey("?"),
-		PlaylistsUp:              NewKey("ctrl+up"),
-		PlaylistsDown:            NewKey("ctrl+down"),
+		PlaylistsUp:              defaultPlaylistKey("[", "ctrl+up"),
+		PlaylistsDown:            defaultPlaylistKey("]", "ctrl+down"),
 		PlaylistsRename:          NewKey("ctrl+r"),
 		PlaylistsHide:            NewKey("ctrl+b"),
 		TracksNextPage:           NewKey("pgup"),
