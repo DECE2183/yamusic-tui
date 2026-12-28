@@ -1,9 +1,10 @@
 package style
 
 import (
+	"image/color"
+
 	"charm.land/lipgloss/v2"
 	"github.com/dece2183/yamusic-tui/config"
-	"image/color"
 )
 
 var (
@@ -154,9 +155,7 @@ func Apply(style *config.Style) {
 		Padding(1, 0)
 	SideBoxItemStyle = lipgloss.NewStyle().
 		Foreground(NormalTextColor).
-		PaddingLeft(2).
-		Width(SidePanelWidth).
-		MaxWidth(SidePanelWidth)
+		PaddingLeft(2)
 	SideBoxSelItemStyle = SideBoxItemStyle.
 		Foreground(ActiveTextColor).
 		Background(PlaylistSelectionColor).

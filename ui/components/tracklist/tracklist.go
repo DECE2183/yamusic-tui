@@ -1,8 +1,6 @@
 package tracklist
 
 import (
-	"strings"
-
 	"github.com/dece2183/yamusic-tui/config"
 	"github.com/dece2183/yamusic-tui/ui/model"
 	"github.com/dece2183/yamusic-tui/ui/style"
@@ -81,12 +79,8 @@ func (m *Model) View() string {
 		return ""
 	}
 
-	titleLen := lipgloss.Width(m.Title)
-	if titleLen > m.width-8 {
-		m.list.Title = lipgloss.NewStyle().MaxWidth(m.width-9).Render(m.Title) + "…"
-	} else {
-		m.list.Title = m.Title
-	}
+	titleWidth := m.list.Width() - m.list.Styles.Title.GetHorizontalFrameSize() - m.list.Styles.TitleBar.GetHorizontalFrameSize()
+	m.list.Title = style.ClipLine(m.Title, titleWidth)
 
 	track := m.list.SelectedItem()
 	if track != nil {
@@ -107,15 +101,10 @@ func (m *Model) View() string {
 	}
 
 	helpView := m.help.View(m.helpMap)
-	m.list.SetHeight(m.height - lipgloss.Height(helpView) - 4)
-
-	listView := m.list.View()
-	if lipgloss.Height(listView) <= m.list.Height() {
-		lastLine := strings.LastIndex(listView[:len(listView)-1], "\n")
-		listView = listView[:lastLine] + "\n" + listView[lastLine:]
-	}
-
-	return style.TrackBoxStyle.Width(m.width).Render(lipgloss.JoinVertical(lipgloss.Left, listView, "", helpView))
+	// Reserve a row for the selected track's frame at the top of a page.
+	m.list.SetHeight(max(1, m.height-style.TrackBoxStyle.GetVerticalFrameSize()-lipgloss.Height(helpView)-2))
+	content := lipgloss.JoinVertical(lipgloss.Left, m.list.View(), "", helpView)
+	return style.TrackBoxStyle.Width(m.width).Height(m.height).Render(content)
 }
 
 func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
@@ -221,16 +210,15 @@ func (m *Model) Select(index int) {
 }
 
 func (m *Model) SetSize(w, h int) {
-	m.width = w
-	m.help.SetWidth(m.width - 4)
-	m.list.SetWidth(m.width - 6)
+	m.SetWidth(w)
 	m.SetHeight(h)
 }
 
 func (m *Model) SetWidth(w int) {
 	m.width = w
-	m.help.SetWidth(m.width - 4)
-	m.list.SetWidth(m.width - 6)
+	innerWidth := max(1, w-style.TrackBoxStyle.GetHorizontalFrameSize())
+	m.help.SetWidth(innerWidth)
+	m.list.SetWidth(innerWidth)
 }
 
 func (m *Model) Width() int {

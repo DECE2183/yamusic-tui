@@ -137,6 +137,7 @@ func (m *Model) View() string {
 		return ""
 	}
 
+	innerWidth := max(1, m.width-style.TrackBoxStyle.GetHorizontalFrameSize())
 	var playButton string
 	if m.IsPlaying() {
 		playButton = style.ActiveButtonStyle.Padding(0, 1).Margin(0).Render(style.IconPlay)
@@ -161,20 +162,17 @@ func (m *Model) View() string {
 		volumeIndicatorWidth = lipgloss.Width(volumeIndicator)
 	}
 
-	m.progress.SetWidth(m.width - volumeIndicatorWidth - 9)
+	m.progress.SetWidth(max(0, innerWidth-volumeIndicatorWidth-lipgloss.Width(playButton)-style.TrackProgressStyle.GetHorizontalFrameSize()))
 	tracker := style.TrackProgressStyle.Render(m.progress.View())
 	tracker = lipgloss.JoinHorizontal(lipgloss.Top, playButton, tracker, volumeIndicator)
 
 	if m.showLyrics {
-		tracker = lipgloss.JoinVertical(lipgloss.Left, m.renderLyrics(), "", tracker)
+		tracker = lipgloss.JoinVertical(lipgloss.Left, m.renderLyrics(innerWidth), "", tracker)
 	}
 
 	if m.showError && !config.Current.SuppressErrors {
 		errText := "Error: " + m.errorText + "; -> " + log.Location()
-		maxLen := m.Width() - 4
-		if lipgloss.Width(errText) > maxLen {
-			errText = lipgloss.NewStyle().MaxWidth(maxLen-1).Render(errText) + "…"
-		}
+		errText = style.ClipLine(errText, innerWidth)
 		tracker = lipgloss.JoinVertical(lipgloss.Left, style.ErrorTextStyle.Render(errText), "", tracker)
 	}
 
@@ -206,26 +204,10 @@ func (m *Model) View() string {
 		}
 
 		trackAddInfo := style.TrackAddInfoStyle.Render(trackLike + trackTime)
-		addInfoLen := lipgloss.Width(trackAddInfo)
-		maxLen := m.Width() - addInfoLen - 4
-		stl := lipgloss.NewStyle().MaxWidth(maxLen - 1)
-
-		trackTitleLen := lipgloss.Width(trackTitle)
-		if trackTitleLen > maxLen {
-			trackTitle = stl.Render(trackTitle) + "…"
-		} else if trackTitleLen < maxLen {
-			trackTitle += strings.Repeat(" ", maxLen-trackTitleLen)
-		}
-
-		trackArtist := style.TrackArtistStyle.Render(helpers.ArtistList(m.track.Artists))
-		trackArtistLen := lipgloss.Width(trackArtist)
-		if trackArtistLen > maxLen {
-			trackArtist = stl.Render(trackArtist) + "…"
-		} else if trackArtistLen < maxLen {
-			trackArtist += strings.Repeat(" ", maxLen-trackArtistLen)
-		}
-
-		trackTitle = lipgloss.NewStyle().Width(m.width - lipgloss.Width(trackAddInfo) - 4).Render(trackTitle)
+		trackAddInfo = style.ClipLine(trackAddInfo, innerWidth)
+		maxLen := innerWidth - lipgloss.Width(trackAddInfo)
+		trackTitle = style.FitLine(trackTitle, maxLen)
+		trackArtist := style.ClipLine(style.TrackArtistStyle.Render(helpers.ArtistList(m.track.Artists)), innerWidth)
 		trackTitle = lipgloss.JoinHorizontal(lipgloss.Top, trackTitle, trackAddInfo)
 		trackTitle = lipgloss.JoinVertical(lipgloss.Left, trackTitle, trackArtist, "")
 
@@ -325,7 +307,7 @@ func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
 
 func (m *Model) SetWidth(width int) {
 	m.width = width
-	m.help.SetWidth(width - 4)
+	m.help.SetWidth(max(1, width-style.TrackBoxStyle.GetHorizontalFrameSize()))
 }
 
 func (m *Model) Width() int {
@@ -566,7 +548,7 @@ func (m *Model) volumeFader() {
 	}
 }
 
-func (m *Model) renderLyrics() string {
+func (m *Model) renderLyrics(width int) string {
 	currentLine := " "
 	nextLine := " "
 	previousLine := " "
@@ -591,8 +573,9 @@ func (m *Model) renderLyrics() string {
 	nextLine = lipgloss.NewStyle().Foreground(style.LyricsNextTextColor).Render(nextLine)
 	currentLine = lipgloss.NewStyle().Foreground(style.LyricsCurrentTextColor).Render(currentLine)
 
-	lyrics := lipgloss.JoinVertical(lipgloss.Center, previousLine, currentLine, nextLine)
-	lyrics = lipgloss.NewStyle().Width(m.width - 4).AlignHorizontal(lipgloss.Center).Render(lyrics)
+	lyrics := lipgloss.JoinVertical(lipgloss.Center,
+		style.ClipLine(previousLine, width), style.ClipLine(currentLine, width), style.ClipLine(nextLine, width))
+	lyrics = lipgloss.NewStyle().Width(width).AlignHorizontal(lipgloss.Center).Render(lyrics)
 
 	return lyrics
 }

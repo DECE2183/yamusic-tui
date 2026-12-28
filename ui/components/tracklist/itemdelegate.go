@@ -3,7 +3,6 @@ package tracklist
 import (
 	"fmt"
 	"io"
-	"strings"
 	"time"
 
 	"charm.land/bubbles/v2/list"
@@ -35,6 +34,21 @@ func (d ItemDelegate) Render(w io.Writer, m list.Model, index int, listItem list
 		return
 	}
 
+	var stl lipgloss.Style
+	if index == m.Index() {
+		stl = style.TrackListActiveStyle
+	} else {
+		stl = style.TrackListStyle
+		if index == m.Index()-1 {
+			stl = stl.PaddingBottom(0)
+		}
+		if index%m.Paginator.PerPage == 0 {
+			stl = stl.PaddingTop(1)
+		}
+	}
+
+	width := max(1, m.Width()-stl.GetHorizontalFrameSize())
+
 	var content string
 	if item.Album != nil {
 		albumMeta := fmt.Sprintf("%d tracks", item.Album.TrackCount)
@@ -44,31 +58,18 @@ func (d ItemDelegate) Render(w io.Writer, m list.Model, index int, listItem list
 		albumMeta = style.TrackVersionStyle.Render(albumMeta)
 
 		addInfoLen := lipgloss.Width(albumMeta)
-		maxLen := m.Width() - addInfoLen - 2
-		clip := lipgloss.NewStyle().MaxWidth(maxLen - 1)
+		maxLen := max(0, width-addInfoLen)
 
 		var albumTitle string
 		if item.IsPlaying {
 			albumTitle = style.AccentTextStyle.Render(style.IconPlay) + " "
 		}
 		albumTitle += style.TrackTitleStyle.Render(item.Album.Title)
-		albumTitleLen := lipgloss.Width(albumTitle)
-		if albumTitleLen > maxLen {
-			albumTitle = clip.Render(albumTitle) + "…"
-		} else if albumTitleLen < maxLen {
-			albumTitle += strings.Repeat(" ", maxLen-albumTitleLen)
-		}
-
-		albumArtist := style.TrackArtistStyle.Render(item.Artists)
-		albumArtistLen := lipgloss.Width(albumArtist)
-		if albumArtistLen > maxLen {
-			albumArtist = clip.Render(albumArtist) + "…"
-		} else if albumArtistLen < maxLen {
-			albumArtist += strings.Repeat(" ", maxLen-albumArtistLen)
-		}
+		albumTitle = style.FitLine(albumTitle, maxLen)
+		albumArtist := style.FitLine(style.TrackArtistStyle.Render(item.Artists), maxLen)
 
 		content = lipgloss.JoinVertical(lipgloss.Left, albumTitle, albumArtist)
-		content = lipgloss.JoinHorizontal(lipgloss.Top, content, albumMeta)
+		content = lipgloss.JoinHorizontal(lipgloss.Top, content, style.ClipLine(albumMeta, width))
 	} else {
 		var (
 			trackTitle       string
@@ -118,38 +119,13 @@ func (d ItemDelegate) Render(w io.Writer, m list.Model, index int, listItem list
 
 		trackAddInfo := style.TrackAddInfoStyle.Render(trackCache + " " + trackLike + " " + trackTime)
 		addInfoLen := lipgloss.Width(trackAddInfo)
-		maxLen := m.Width() - addInfoLen - 2
-		clip := lipgloss.NewStyle().MaxWidth(maxLen - 1)
+		maxLen := max(0, width-addInfoLen)
 
-		trackTitleLen := lipgloss.Width(trackTitle)
-		if trackTitleLen > maxLen {
-			trackTitle = clip.Render(trackTitle) + "…"
-		} else if trackTitleLen < maxLen {
-			trackTitle += strings.Repeat(" ", maxLen-trackTitleLen)
-		}
-
-		trackArtistLen := lipgloss.Width(trackArtist)
-		if trackArtistLen > maxLen {
-			trackArtist = clip.Render(trackArtist) + "…"
-		} else if trackArtistLen < maxLen {
-			trackArtist += strings.Repeat(" ", maxLen-trackArtistLen)
-		}
+		trackTitle = style.FitLine(trackTitle, maxLen)
+		trackArtist = style.FitLine(trackArtist, maxLen)
 
 		content = lipgloss.JoinVertical(lipgloss.Left, trackTitle, trackArtist)
-		content = lipgloss.JoinHorizontal(lipgloss.Top, content, trackAddInfo)
-	}
-
-	var stl lipgloss.Style
-	if index == m.Index() {
-		stl = style.TrackListActiveStyle
-	} else {
-		stl = style.TrackListStyle
-		if index == m.Index()-1 {
-			stl = stl.PaddingBottom(0)
-		}
-		if index%m.Paginator.PerPage == 0 {
-			stl = stl.PaddingTop(1)
-		}
+		content = lipgloss.JoinHorizontal(lipgloss.Top, content, style.ClipLine(trackAddInfo, width))
 	}
 
 	fmt.Fprint(w, stl.Render(content))

@@ -359,6 +359,9 @@ func (m *Model) viewContent() string {
 	if m.isLoading {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.spinner.View())
 	}
+	if m.width < 20 || m.height < 12 {
+		return style.ClipLine("Resize the terminal to continue.", m.width)
+	}
 
 	if m.actions != nil {
 		m.actions.SetSize(max(1, min(m.width-2, 54)), max(1, m.height-2))
@@ -371,7 +374,10 @@ func (m *Model) viewContent() string {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.inputDialog.View())
 	}
 
-	playlistView := m.playlists.View()
+	var playlistView string
+	if m.width-m.playlists.Width() >= 22 {
+		playlistView = m.playlists.View()
+	}
 	playlistWidth := lipgloss.Width(playlistView)
 
 	m.tracker.SetWidth(m.width - playlistWidth - 2)
@@ -379,20 +385,20 @@ func (m *Model) viewContent() string {
 
 	trackerView := m.tracker.View()
 	trackerHeight := lipgloss.Height(trackerView)
-	m.tracklist.SetHeight(m.height - trackerHeight - 2)
-
-	tracklistView := m.tracklist.View()
 
 	var midPanel string
-	if m.tracklist.Hidden {
+	switch {
+	case m.tracklist.Hidden:
 		midPanel = trackerView
-	} else if m.tracker.Hidden {
-		midPanel = tracklistView
-	} else {
-		midPanel = lipgloss.JoinVertical(lipgloss.Left, tracklistView, trackerView)
+	case m.tracker.Hidden || m.height-trackerHeight < 10:
+		m.tracklist.SetHeight(m.height)
+		midPanel = m.tracklist.View()
+	default:
+		m.tracklist.SetHeight(m.height - trackerHeight - 1)
+		midPanel = lipgloss.JoinVertical(lipgloss.Left, m.tracklist.View(), "", trackerView)
 	}
 
-	return lipgloss.JoinHorizontal(lipgloss.Bottom, playlistView, midPanel)
+	return lipgloss.JoinHorizontal(lipgloss.Top, playlistView, midPanel)
 }
 
 //
@@ -402,7 +408,7 @@ func (m *Model) viewContent() string {
 func (m *Model) resize(width, height int) {
 	m.width, m.height = width, height
 
-	m.playlists.SetSize(style.SidePanelWidth, height-4)
+	m.playlists.SetSize(style.SidePanelWidth, height)
 	if !m.isPlaylistHideOverride {
 		m.playlists.Hidden = m.width < style.SidePanelAutohide
 	}
