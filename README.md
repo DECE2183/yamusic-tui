@@ -149,6 +149,8 @@ You can change this behavior by specifying a preferred cache directory in the `c
 
 You can list multiple keys for the same control, separated by commas.
 
+Letter shortcuts also recognize the corresponding keys in the standard Russian layout. Use Shift+↑ and Shift+↓ for playlists, F4 for search, and F1 for help regardless of layout. Existing explicit bindings take precedence over these aliases.
+
 Increase the `buffer-size-ms` if you have glitches or stutters.
 
 ## System media controls
