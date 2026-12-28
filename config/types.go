@@ -87,6 +87,7 @@ type Controls struct {
 	CursorDown  *Key `yaml:"cursor-down"`
 	Reload      *Key `yaml:"reload"`
 	ShowAllKeys *Key `yaml:"show-all-kyes"`
+	Actions     *Key `yaml:"actions"`
 	// Playlists control
 	PlaylistsUp     *Key `yaml:"playlists-up"`
 	PlaylistsDown   *Key `yaml:"playlists-down"`
@@ -165,6 +166,7 @@ var defaultConfig = Config{
 		CursorDown:               NewKey("down"),
 		Reload:                   NewKey("ctrl+\\"),
 		ShowAllKeys:              NewKey("?"),
+		Actions:                  NewKey("f2"),
 		PlaylistsUp:              NewKey("ctrl+up"),
 		PlaylistsDown:            NewKey("ctrl+down"),
 		PlaylistsRename:          NewKey("ctrl+r"),

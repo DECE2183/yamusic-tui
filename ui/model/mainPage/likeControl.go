@@ -1,7 +1,7 @@
 package mainpage
 
 import (
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/dece2183/yamusic-tui/api"
 	"github.com/dece2183/yamusic-tui/log"
 	"github.com/dece2183/yamusic-tui/ui/components/playlist"
@@ -32,7 +32,13 @@ func (m *Model) likeSelectedTrack() tea.Cmd {
 }
 
 func (m *Model) likeTrack(track *api.Track, pl *playlist.Item) tea.Cmd {
+	if track == nil || track.Id == "" || m.client == nil {
+		return nil
+	}
 	likedPlaylist, index := m.playlists.GetFirst(playlist.LIKES)
+	if likedPlaylist == nil {
+		return nil
+	}
 
 	var evType api.TrackEventType
 	if m.likedTracksMap[track.Id] {

@@ -1,7 +1,9 @@
 package style
 
 import (
-	"github.com/charmbracelet/lipgloss"
+	"image/color"
+
+	"charm.land/lipgloss/v2"
 	"github.com/dece2183/yamusic-tui/config"
 )
 
@@ -14,20 +16,20 @@ var (
 )
 
 var (
-	AccentColor            lipgloss.Color
-	ErrorColor             lipgloss.Color
-	BorderColor            lipgloss.Color
-	BackgroundColor        lipgloss.Color
-	PlaylistSelectionColor lipgloss.Color
-	ActiveTextColor        lipgloss.Color
-	NormalTextColor        lipgloss.Color
-	InactiveTextColor      lipgloss.Color
-	TrackTitleTextColor    lipgloss.Color
-	TrackVersionTextColor  lipgloss.Color
-	TrackArtistTextColor   lipgloss.Color
-	LyricsPreviosTextColor lipgloss.Color
-	LyricsCurrentTextColor lipgloss.Color
-	LyricsNextTextColor    lipgloss.Color
+	AccentColor            color.Color
+	ErrorColor             color.Color
+	BorderColor            color.Color
+	BackgroundColor        color.Color
+	PlaylistSelectionColor color.Color
+	ActiveTextColor        color.Color
+	NormalTextColor        color.Color
+	InactiveTextColor      color.Color
+	TrackTitleTextColor    color.Color
+	TrackVersionTextColor  color.Color
+	TrackArtistTextColor   color.Color
+	LyricsPreviosTextColor color.Color
+	LyricsCurrentTextColor color.Color
+	LyricsNextTextColor    color.Color
 )
 
 var (
@@ -153,9 +155,7 @@ func Apply(style *config.Style) {
 		Padding(1, 0)
 	SideBoxItemStyle = lipgloss.NewStyle().
 		Foreground(NormalTextColor).
-		PaddingLeft(2).
-		Width(SidePanelWidth).
-		MaxWidth(SidePanelWidth)
+		PaddingLeft(2)
 	SideBoxSelItemStyle = SideBoxItemStyle.
 		Foreground(ActiveTextColor).
 		Background(PlaylistSelectionColor).

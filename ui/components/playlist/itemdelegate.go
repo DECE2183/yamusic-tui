@@ -4,10 +4,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/list"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/list"
+	tea "charm.land/bubbletea/v2"
 	"github.com/dece2183/yamusic-tui/ui/style"
 )
 
@@ -29,7 +28,7 @@ func (d ItemDelegate) Update(message tea.Msg, m *list.Model) tea.Cmd {
 		return nil
 	}
 
-	msg, ok := message.(tea.KeyMsg)
+	msg, ok := message.(tea.KeyPressMsg)
 	if !ok {
 		return nil
 	}
@@ -47,33 +46,19 @@ func (d ItemDelegate) Render(w io.Writer, m list.Model, index int, listItem list
 		return
 	}
 
-	name := item.Name
-	nameLen := lipgloss.Width(name)
-	maxLen := m.Width() - 5
-	if nameLen > maxLen {
-		name = lipgloss.NewStyle().MaxWidth(maxLen-1).Render(name) + "…"
+	row := style.SideBoxItemStyle
+	switch {
+	case !item.Active && item.Subitem:
+		row = style.SideBoxSubItemStyle.Foreground(style.InactiveTextColor)
+	case !item.Active:
+		row = style.SideBoxInactiveItemStyle
+	case item.Subitem && index == m.Index():
+		row = style.SideBoxSelSubItemStyle
+	case item.Subitem:
+		row = style.SideBoxSubItemStyle
+	case index == m.Index():
+		row = style.SideBoxSelItemStyle
 	}
-
-	if !item.Active {
-		if item.Subitem {
-			fmt.Fprint(w, style.SideBoxSubItemStyle.Foreground(style.InactiveTextColor).Render(name))
-		} else {
-			fmt.Fprint(w, style.SideBoxInactiveItemStyle.Render(name))
-		}
-		return
-	}
-
-	if item.Subitem {
-		if index == m.Index() {
-			fmt.Fprint(w, style.SideBoxSelSubItemStyle.Render(name))
-		} else {
-			fmt.Fprint(w, style.SideBoxSubItemStyle.Render(name))
-		}
-	} else {
-		if index == m.Index() {
-			fmt.Fprint(w, style.SideBoxSelItemStyle.Render(name))
-		} else {
-			fmt.Fprint(w, style.SideBoxItemStyle.Render(name))
-		}
-	}
+	name := style.ClipLine(item.Name, m.Width()-row.GetHorizontalFrameSize())
+	fmt.Fprint(w, row.Width(m.Width()).Render(name))
 }

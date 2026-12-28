@@ -44,7 +44,7 @@ The easiest way to get a token is to use a browser extension ([Chrome](https://c
 
 ## Installation
 
-If you have Go installed on your PC:
+If you have Go 1.26 or newer installed on your PC:
 
 ```bash
 go install github.com/dece2183/yamusic-tui@latest
@@ -84,6 +84,7 @@ controls:
    cursor-up: up
    cursor-down: down
    show-all-keys: ?
+   actions: f2
    playlists-up: ctrl+up
    playlists-down: ctrl+down
    playlists-rename: ctrl+r
@@ -148,6 +149,8 @@ By default, all cached tracks are stored in the system cache directory. `~/.cach
 You can change this behavior by specifying a preferred cache directory in the `cache-dir` field.
 
 You can list multiple keys for the same control, separated by commas.
+
+When the terminal reports base keys through the Kitty keyboard protocol, shortcuts follow US PC-101 key positions. Text fields use the active layout. In other terminals, the standard Russian shortcut aliases still work. Use Shift+↑ and Shift+↓ for playlists, F4 for search, F1 for help, or F2 to open the Actions menu and choose a command with the arrow keys and Enter.
 
 Increase the `buffer-size-ms` if you have glitches or stutters.
 

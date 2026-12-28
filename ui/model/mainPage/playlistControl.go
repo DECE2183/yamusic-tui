@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/dece2183/yamusic-tui/api"
 	"github.com/dece2183/yamusic-tui/log"
 	"github.com/dece2183/yamusic-tui/ui/components/input"
@@ -142,7 +142,7 @@ func (m *Model) renamePlaylistControl(msg input.Control) tea.Cmd {
 }
 
 func (m *Model) removeFromPlaylist(pl *playlist.Item, index int) tea.Cmd {
-	if index >= len(pl.Tracks) {
+	if pl == nil || index < 0 || index >= len(pl.Tracks) {
 		return nil
 	}
 

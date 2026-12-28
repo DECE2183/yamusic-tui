@@ -1,7 +1,7 @@
 package playlist
 
 import (
-	"github.com/charmbracelet/bubbles/key"
+	"charm.land/bubbles/v2/key"
 	"github.com/dece2183/yamusic-tui/config"
 )
 

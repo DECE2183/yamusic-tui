@@ -5,11 +5,11 @@ import (
 	"github.com/dece2183/yamusic-tui/ui/model"
 	"github.com/dece2183/yamusic-tui/ui/style"
 
-	"github.com/charmbracelet/bubbles/help"
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/list"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/list"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 type Control uint
@@ -82,15 +82,12 @@ func (m *Model) View() string {
 		return ""
 	}
 
-	m.helpMap.Renamable = m.SelectedItem().Kind >= USER
-	if m.help.ShowAll {
-		m.list.SetHeight(m.height - 3)
-	} else {
-		m.list.SetHeight(m.height - 2)
-	}
-
-	hp := lipgloss.NewStyle().PaddingLeft(2).MaxWidth(m.width - 2).Render(m.help.View(m.helpMap))
-	return style.SideBoxStyle.Render(lipgloss.JoinVertical(lipgloss.Left, m.list.View(), "", hp))
+	selected, _ := m.list.SelectedItem().(*Item)
+	m.helpMap.Renamable = selected != nil && selected.Kind >= USER
+	hp := lipgloss.NewStyle().PaddingLeft(2).MaxWidth(m.list.Width()).Render(m.help.View(m.helpMap))
+	m.list.SetHeight(max(1, m.height-style.SideBoxStyle.GetVerticalFrameSize()-lipgloss.Height(hp)-1))
+	content := lipgloss.JoinVertical(lipgloss.Left, m.list.View(), "", hp)
+	return style.SideBoxStyle.Width(m.width).Height(m.height).Render(content)
 }
 
 func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
@@ -100,7 +97,7 @@ func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
 	)
 
 	switch msg := message.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		controls := config.Current.Controls
 		keypress := msg.String()
 
@@ -199,12 +196,11 @@ func (m *Model) Select(index int) {
 func (m *Model) SetSize(w, h int) {
 	m.width = w
 	m.height = h
-	m.list.SetSize(m.width, m.height)
+	m.list.SetSize(max(1, w-style.SideBoxStyle.GetHorizontalFrameSize()), h)
 }
 
 func (m *Model) SetWidth(w int) {
-	m.width = w
-	m.list.SetSize(m.width, m.height)
+	m.SetSize(w, m.height)
 }
 
 func (m *Model) Width() int {
@@ -212,8 +208,7 @@ func (m *Model) Width() int {
 }
 
 func (m *Model) SetHeight(h int) {
-	m.height = h
-	m.list.SetSize(m.width, m.height)
+	m.SetSize(m.width, h)
 }
 
 func (m *Model) Height() int {

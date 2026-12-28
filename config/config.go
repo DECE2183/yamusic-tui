@@ -14,6 +14,7 @@ func InitialLoad() error {
 	var err error
 
 	Current, err = load()
+	Current.Controls = Current.Controls.withShortcutAliases()
 	if err != nil {
 		configDir, err := getDir()
 		if err != nil {
@@ -154,5 +155,6 @@ func Save() error {
 func Reset() error {
 	var err error
 	Current, err = load()
+	Current.Controls = Current.Controls.withShortcutAliases()
 	return err
 }
