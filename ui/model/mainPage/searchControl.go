@@ -127,7 +127,7 @@ func (m *Model) displaySearchResults(res api.SearchResult, searchConfig *config.
 				continue
 			}
 			wg.Add(1)
-			go m.loadSearchPlaylists(&wg, pl, &albumBlocks[i])
+			go m.loadSearchPlaylists(&wg, pl, &playlistBlocks[i])
 		}
 	}
 

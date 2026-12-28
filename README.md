@@ -34,6 +34,7 @@ The easiest way to get a token is to use a browser extension ([Chrome](https://c
     - [x] Liked albums
  - [x] Playlists
     - [x] Display user playlists
+    - [x] Display the personalized Premiere (Премьера) playlist when available
     - [x] Play from playlist
     - [x] Add/remove track to playlist
     - [x] Create/remove playlist
@@ -145,6 +146,8 @@ style:
 ```
 
 By default, all cached tracks are stored in the system cache directory. `~/.cache/yamusic-tui` on Linux and `~/AppData/Local/yamusic-tui` on Windows.
+
+On macOS, the default playlist navigation keys are `[` and `]`. To use them with an existing configuration, set `playlists-up: '['` and `playlists-down: ']'` under `controls`.
 You can change this behavior by specifying a preferred cache directory in the `cache-dir` field.
 
 You can list multiple keys for the same control, separated by commas.

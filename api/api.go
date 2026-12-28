@@ -22,9 +22,10 @@ import (
 )
 
 const (
-	_RESPONSE_TIMEOUT   = 2500 * time.Millisecond
-	_TRACK_READ_TIMEOUT = 1500 * time.Millisecond
-	_TIMESTAMP_FORMAT   = "2006-01-02T15:04:05.999Z"
+	_RESPONSE_TIMEOUT    = 2500 * time.Millisecond
+	_TRACK_READ_TIMEOUT  = 1500 * time.Millisecond
+	_TRACK_ASSET_TIMEOUT = 5 * time.Second
+	_TIMESTAMP_FORMAT    = "2006-01-02T15:04:05.999Z"
 )
 
 var mTLSConfig = &tls.Config{
@@ -53,6 +54,8 @@ var httpClient = http.Client{Transport: &http.Transport{
 	TLSClientConfig:       mTLSConfig,
 	ResponseHeaderTimeout: _RESPONSE_TIMEOUT,
 }}
+
+var trackAssetClient = http.Client{Timeout: _TRACK_ASSET_TIMEOUT}
 
 func nowTimestamp() string {
 	return time.Now().Format(_TIMESTAMP_FORMAT)
@@ -219,6 +222,7 @@ func SetupClient(proxyUrl string, certPool *x509.CertPool) {
 
 	transport.TLSClientConfig.RootCAs = certPool
 	httpClient = http.Client{Transport: transport}
+	trackAssetClient.Transport = transport
 }
 
 // Deprecated: doesn't work in most cases
@@ -280,12 +284,15 @@ func DownloadTrackCover(dst io.Writer, track *Track, size int) (string, error) {
 		return "", errors.New("cover not presented")
 	}
 
-	resp, err := http.Get(url)
+	resp, err := trackAssetClient.Get(url)
 	if err != nil {
 		return "", err
 	}
 
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("cover download: %s", resp.Status)
+	}
 	_, err = io.Copy(dst, resp.Body)
 	return resp.Header.Get("Content-Type"), err
 }
@@ -359,6 +366,27 @@ func (client *YaMusicClient) ListPlaylists() (playlists []Playlist, err error) {
 	return
 }
 
+// Premiere returns the personalized new-releases playlist when it is ready.
+func (client *YaMusicClient) Premiere() (*Playlist, error) {
+	feed, _, err := getRequest[struct {
+		GeneratedPlaylists []struct {
+			Type  string    `json:"type"`
+			Ready bool      `json:"ready"`
+			Data  *Playlist `json:"data"`
+		} `json:"generatedPlaylists"`
+	}](client.token, "/feed", nil)
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range feed.GeneratedPlaylists {
+		// The API type is stable across interface languages.
+		if entry.Type == "recentTracks" && entry.Ready && entry.Data != nil {
+			return entry.Data, nil
+		}
+	}
+	return nil, nil
+}
+
 func (client *YaMusicClient) Playlist(kind uint64) (playlist Playlist, err error) {
 	playlist, _, err = getRequest[Playlist](client.token, fmt.Sprintf("/users/%d/playlists/%d", client.userid, kind), nil)
 	return
@@ -381,9 +409,9 @@ func (client *YaMusicClient) PlaylistTracks(kind uint64, userId uint64, mixed bo
 		return
 	}
 
-	tracks = make([]Track, 0, playlists[0].TrackCount)
-	for i := 0; i < playlists[0].TrackCount; i++ {
-		tracks = append(tracks, playlists[0].Tracks[i].Track)
+	tracks = make([]Track, 0, len(playlists[0].Tracks))
+	for _, entry := range playlists[0].Tracks {
+		tracks = append(tracks, entry.Track)
 	}
 
 	return
@@ -622,9 +650,13 @@ func (client *YaMusicClient) TrackLyricsRequest(trackId string) (LRCLyrics []Lyr
 	if err != nil {
 		return []LyricPair{}, err
 	}
-	LRCLyricsResponse, err := http.Get(lyrics.DownloadUrl)
+	LRCLyricsResponse, err := trackAssetClient.Get(lyrics.DownloadUrl)
 	if err != nil {
 		return []LyricPair{}, err
+	}
+	defer LRCLyricsResponse.Body.Close()
+	if LRCLyricsResponse.StatusCode != http.StatusOK {
+		return []LyricPair{}, fmt.Errorf("lyrics download: %s", LRCLyricsResponse.Status)
 	}
 	data, err := io.ReadAll(LRCLyricsResponse.Body)
 	if err != nil {

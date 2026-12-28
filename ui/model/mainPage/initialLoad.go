@@ -48,6 +48,7 @@ func (m *Model) initialLoad() {
 	var (
 		wg                     sync.WaitGroup
 		myWaveMenuBlock        menuBlock
+		premiereMenuBlock      menuBlock
 		localTracksMenuBlock   menuBlock
 		likedTracksMenuBlock   menuBlock
 		likedAlbumsMenuBlock   menuBlock
@@ -55,8 +56,9 @@ func (m *Model) initialLoad() {
 		userPlaylistsMenuBlock menuBlock
 	)
 
-	wg.Add(6)
+	wg.Add(7)
 	go m.loadMyWave(&wg, &myWaveMenuBlock)
+	go m.loadPremiere(&wg, &premiereMenuBlock)
 	go m.loadLocalTracks(&wg, &localTracksMenuBlock)
 	go m.loadLikedTracks(&wg, &likedTracksMenuBlock)
 	go m.loadLikedAlbums(&wg, &likedAlbumsMenuBlock)
@@ -71,6 +73,13 @@ func (m *Model) initialLoad() {
 	} else {
 		log.Print(log.LVL_ERROR, "unable to init rotor session: %s", myWaveMenuBlock.err)
 		m.tracker.ShowError("unable to init rotor session")
+	}
+
+	if premiereMenuBlock.err != nil {
+		log.Print(log.LVL_WARNIGN, "failed to load Premiere: %s", premiereMenuBlock.err)
+	}
+	for _, item := range premiereMenuBlock.items {
+		m.playlists.InsertItem(-1, item)
 	}
 
 	if localTracksMenuBlock.err == nil {
@@ -160,6 +169,39 @@ func (m *Model) loadMyWave(wg *sync.WaitGroup, block *menuBlock) {
 	}
 
 	block.items = append(block.items, st)
+}
+
+func (m *Model) loadPremiere(wg *sync.WaitGroup, block *menuBlock) {
+	defer wg.Done()
+	if m.client == nil {
+		return
+	}
+
+	premiere, err := m.client.Premiere()
+	if err != nil {
+		block.err = err
+		return
+	}
+	if premiere == nil || premiere.Owner.Uid == 0 || premiere.Kind == 0 {
+		return
+	}
+
+	tracks, err := m.client.PlaylistTracks(premiere.Kind, premiere.Owner.Uid, false)
+	if err != nil {
+		block.err = err
+		return
+	}
+	if len(tracks) == 0 {
+		return
+	}
+
+	title := premiere.Title
+	if title == "" {
+		title = "Премьера"
+	}
+	block.items = append(block.items, &playlist.Item{
+		Name: title, Kind: playlist.PREMIERE, Active: true, Tracks: tracks,
+	})
 }
 
 func (m *Model) loadLocalTracks(wg *sync.WaitGroup, block *menuBlock) {
