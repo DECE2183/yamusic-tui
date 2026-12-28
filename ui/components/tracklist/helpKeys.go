@@ -1,7 +1,7 @@
 package tracklist
 
 import (
-	"github.com/charmbracelet/bubbles/key"
+	"charm.land/bubbles/v2/key"
 	"github.com/dece2183/yamusic-tui/config"
 )
 
@@ -22,6 +22,7 @@ type helpKeyMap struct {
 	Reload             key.Binding
 	ShowHelp           key.Binding
 	CloseHelp          key.Binding
+	Actions            key.Binding
 	HideTracklist      key.Binding
 
 	HasArtist  bool
@@ -48,14 +49,15 @@ func newHelpMap() *helpKeyMap {
 		HideTracklist:      key.NewBinding(controls.TracksHide.Binding(), controls.TracksHide.Help("hide")),
 		ShowHelp:           key.NewBinding(controls.ShowAllKeys.Binding(), controls.ShowAllKeys.Help("show keys")),
 		CloseHelp:          key.NewBinding(controls.ShowAllKeys.Binding(), controls.ShowAllKeys.Help("hide keys")),
+		Actions:            key.NewBinding(controls.Actions.Binding(), controls.Actions.Help("actions")),
 	}
 }
 
 func (k helpKeyMap) ShortHelp() []key.Binding {
 	if k.HasArtist {
-		return []key.Binding{k.CursorUp, k.CursorDown, k.Play, k.LikeUnlike, k.ShowArtist, k.ShowHelp}
+		return []key.Binding{k.CursorUp, k.CursorDown, k.Play, k.LikeUnlike, k.ShowArtist, k.ShowHelp, k.Actions}
 	}
-	return []key.Binding{k.CursorUp, k.CursorDown, k.Play, k.LikeUnlike, k.ShowHelp}
+	return []key.Binding{k.CursorUp, k.CursorDown, k.Play, k.LikeUnlike, k.ShowHelp, k.Actions}
 }
 
 func (k helpKeyMap) FullHelp() [][]key.Binding {
@@ -72,7 +74,7 @@ func (k helpKeyMap) FullHelp() [][]key.Binding {
 		bindings[2] = append(bindings[2], k.Shuffle)
 	}
 
-	return append(bindings, []key.Binding{k.Reload, k.HideTracklist, k.CloseHelp, k.Back})
+	return append(bindings, []key.Binding{k.Reload, k.HideTracklist, k.CloseHelp, k.Back, k.Actions})
 }
 
 func (k helpKeyMap) HelpHeight() int {

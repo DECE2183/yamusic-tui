@@ -15,10 +15,10 @@ import (
 	"github.com/dece2183/yamusic-tui/ui/model"
 	"github.com/dece2183/yamusic-tui/ui/style"
 
-	"github.com/charmbracelet/bubbles/help"
-	"github.com/charmbracelet/bubbles/progress"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/progress"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/ebitengine/oto/v3"
 )
 
@@ -97,13 +97,13 @@ func New(p *tea.Program, likesMap *map[string]bool) *Model {
 
 	m.progress.ShowPercentage = false
 	m.progress.Empty = m.progress.Full
-	m.progress.FullColor = string(style.AccentColor)
-	m.progress.EmptyColor = string(style.BackgroundColor)
+	m.progress.FullColor = style.AccentColor
+	m.progress.EmptyColor = style.BackgroundColor
 	m.progress.SetSpringOptions(60, 1)
 
-	m.volumeBar.FullColor = string(style.AccentColor)
-	m.volumeBar.EmptyColor = string(style.BackgroundColor)
-	m.volumeBar.Width = style.VolumeIndicatorWidth
+	m.volumeBar.FullColor = style.AccentColor
+	m.volumeBar.EmptyColor = style.BackgroundColor
+	m.volumeBar.SetWidth(style.VolumeIndicatorWidth)
 
 	m.help.Ellipsis = "…"
 	m.trackWrapper = &readWrapper{program: m.program}
@@ -161,7 +161,7 @@ func (m *Model) View() string {
 		volumeIndicatorWidth = lipgloss.Width(volumeIndicator)
 	}
 
-	m.progress.Width = m.width - volumeIndicatorWidth - 9
+	m.progress.SetWidth(m.width - volumeIndicatorWidth - 9)
 	tracker := style.TrackProgressStyle.Render(m.progress.View())
 	tracker = lipgloss.JoinHorizontal(lipgloss.Top, playButton, tracker, volumeIndicator)
 
@@ -243,7 +243,7 @@ func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
 	)
 
 	switch msg := message.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		controls := config.Current.Controls
 		keypress := msg.String()
 
@@ -316,9 +316,7 @@ func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
 		cmds = append(cmds, cmd)
 
 	case progress.FrameMsg:
-		var progressModel tea.Model
-		progressModel, cmd = m.progress.Update(msg)
-		m.progress = progressModel.(progress.Model)
+		m.progress, cmd = m.progress.Update(msg)
 		cmds = append(cmds, cmd)
 	}
 
@@ -327,7 +325,7 @@ func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
 
 func (m *Model) SetWidth(width int) {
 	m.width = width
-	m.help.Width = width - 4
+	m.help.SetWidth(width - 4)
 }
 
 func (m *Model) Width() int {

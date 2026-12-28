@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/key"
+	"charm.land/bubbles/v2/key"
 	"gopkg.in/yaml.v3"
 )
 
@@ -25,6 +25,14 @@ func NewKey(key string) *Key {
 
 func (k *Key) IsEmpty() bool {
 	return k == nil || len(k.keyNames) == 0
+}
+
+// Primary returns the first configured key.
+func (k *Key) Primary() string {
+	if k.IsEmpty() {
+		return ""
+	}
+	return k.keyNames[0]
 }
 
 func (k *Key) Binding() key.BindingOpt {
@@ -116,7 +124,7 @@ func prepareToProccess(key string) []string {
 			names = append(names, "backspace")
 			continue
 		}
-		s := strings.ReplaceAll(part, "space", " ")
+		s := strings.ReplaceAll(part, " ", "space")
 		s = strings.ReplaceAll(s, "↑", "up")
 		s = strings.ReplaceAll(s, "↓", "down")
 		s = strings.ReplaceAll(s, "←", "left")

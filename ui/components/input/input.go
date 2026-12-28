@@ -1,10 +1,10 @@
 package input
 
 import (
-	"github.com/charmbracelet/bubbles/help"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/dece2183/yamusic-tui/config"
 	"github.com/dece2183/yamusic-tui/ui/model"
 	"github.com/dece2183/yamusic-tui/ui/style"
@@ -60,7 +60,7 @@ func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
 	)
 
 	switch msg := message.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		controls := config.Current.Controls
 		keypress := msg.String()
 
@@ -87,7 +87,7 @@ func (m *Model) Update(message tea.Msg) (*Model, tea.Cmd) {
 
 func (m *Model) SetWidth(w int) {
 	m.width = w
-	m.input.Width = w - 9
+	m.input.SetWidth(w - 9)
 }
 
 func (m *Model) Value() string {

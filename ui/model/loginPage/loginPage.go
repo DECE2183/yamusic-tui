@@ -4,10 +4,10 @@ import (
 	"github.com/dece2183/yamusic-tui/config"
 	"github.com/dece2183/yamusic-tui/ui/style"
 
-	"github.com/charmbracelet/bubbles/help"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 type Model struct {
@@ -28,11 +28,11 @@ func New() *Model {
 		helpMap: newHelpMap(),
 	}
 
-	m.input.Width = 64
+	m.input.SetWidth(64)
 	m.input.CharLimit = 64
 	m.input.Focus()
 
-	p := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion())
+	p := tea.NewProgram(m)
 	m.program = p
 
 	return m
@@ -76,7 +76,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.resize(msg.Width, msg.Height)
 		return m, tea.ClearScreen
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		controls := config.Current.Controls
 		keypress := msg.String()
 
@@ -100,7 +100,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
-func (m *Model) View() string {
+func (m *Model) View() tea.View {
+	view := tea.NewView(m.viewContent())
+	view.AltScreen = true
+	view.MouseMode = tea.MouseModeCellMotion
+	return view
+}
+
+func (m *Model) viewContent() string {
 	title := style.DialogTitleStyle.Render("Enter your token")
 	content := lipgloss.JoinVertical(lipgloss.Left, title, m.input.View())
 	content = style.DialogBoxStyle.Render(content)

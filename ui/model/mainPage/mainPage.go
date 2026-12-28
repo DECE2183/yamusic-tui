@@ -16,9 +16,10 @@ import (
 	"github.com/dece2183/yamusic-tui/ui/model"
 	"github.com/dece2183/yamusic-tui/ui/style"
 
-	"github.com/charmbracelet/bubbles/spinner"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/list"
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/dece2183/go-clipboard"
 )
 
@@ -36,6 +37,7 @@ type Model struct {
 
 	searchDialog           *search.Model
 	inputDialog            *input.Model
+	actions                *list.Model
 	isLoading              bool
 	isSearchActive         bool
 	isAddPlaylistActive    bool
@@ -55,7 +57,7 @@ type Model struct {
 func New(mediaHandler handler.MediaHandler) *Model {
 	m := &Model{}
 
-	p := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion())
+	p := tea.NewProgram(m)
 	m.program = p
 	m.clipboard = clipboard.New()
 	m.mediaHandler = mediaHandler
@@ -93,7 +95,7 @@ func (m *Model) Send(msg tea.Msg) {
 func (m *Model) Init() tea.Cmd {
 	m.isLoading = true
 	go m.initialLoad()
-	return tea.Batch(tea.SetWindowTitle(config.DirName), m.spinner.Tick)
+	return m.spinner.Tick
 }
 
 func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
@@ -111,9 +113,10 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.resize(msg.Width, msg.Height)
 		return m, tea.ClearScreen
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		controls := config.Current.Controls
-		keypress := msg.String()
+		shortcut := shortcutKey(msg)
+		keypress := shortcut.String()
 
 		switch {
 		case controls.Quit.Contains(keypress):
@@ -124,6 +127,11 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case m.isRenamePlaylistActive:
 			m.inputDialog, cmd = m.inputDialog.Update(message)
 			cmds = append(cmds, cmd)
+		case m.actions != nil:
+			return m, m.updateActions(shortcut)
+		case !m.isLoading && controls.Actions.Contains(keypress):
+			m.actions = newActionsMenu(controls)
+			return m, nil
 		case controls.Reload.Contains(keypress):
 			m.isLoading = true
 			cmd = m.playlists.Reset()
@@ -135,11 +143,11 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.spinner, cmd = m.spinner.Update(message)
 				cmds = append(cmds, cmd)
 			} else {
-				m.playlists, cmd = m.playlists.Update(message)
+				m.playlists, cmd = m.playlists.Update(shortcut)
 				cmds = append(cmds, cmd)
-				m.tracklist, cmd = m.tracklist.Update(message)
+				m.tracklist, cmd = m.tracklist.Update(shortcut)
 				cmds = append(cmds, cmd)
-				m.tracker, cmd = m.tracker.Update(message)
+				m.tracker, cmd = m.tracker.Update(shortcut)
 				cmds = append(cmds, cmd)
 			}
 		}
@@ -217,10 +225,10 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			go m.displaySearchResults(searchRes, &searchConf)
 			cmds = append(cmds, m.spinner.Tick)
 		case tracklist.ADD_TO_PLAYLIST:
-			if m.albumListActive() {
+			selectedTrack := m.tracklist.SelectedItem()
+			if selectedTrack.Track == nil || m.client == nil {
 				break
 			}
-			selectedTrack := m.tracklist.SelectedItem()
 			m.searchDialog.Title = "Add " + selectedTrack.Track.Title + " to"
 			m.searchDialog.Action = "add"
 			m.isAddPlaylistActive = true
@@ -238,10 +246,11 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			cmd = m.shufflePlaylist(m.playlists.SelectedItem())
 			cmds = append(cmds, cmd)
 		case tracklist.SHARE:
-			if m.albumListActive() {
+			track := m.tracklist.SelectedItem().Track
+			if track == nil {
 				break
 			}
-			link := api.ShareTrackLink(m.tracklist.SelectedItem().Track)
+			link := api.ShareTrackLink(track)
 			if link != "" {
 				m.clipboard.CopyText(link)
 			}
@@ -335,9 +344,25 @@ func (m *Model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
-func (m *Model) View() string {
+func (m *Model) View() tea.View {
+	view := tea.NewView(m.viewContent())
+	view.AltScreen = true
+	view.MouseMode = tea.MouseModeCellMotion
+	view.WindowTitle = config.DirName
+	view.KeyboardEnhancements.ReportAlternateKeys = true
+	view.KeyboardEnhancements.ReportAllKeysAsEscapeCodes = true
+	view.KeyboardEnhancements.ReportAssociatedText = true
+	return view
+}
+
+func (m *Model) viewContent() string {
 	if m.isLoading {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.spinner.View())
+	}
+
+	if m.actions != nil {
+		m.actions.SetSize(max(1, min(m.width-2, 54)), max(1, m.height-2))
+		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.actions.View())
 	}
 
 	if m.isSearchActive || m.isAddPlaylistActive {
